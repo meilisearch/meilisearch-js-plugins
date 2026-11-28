@@ -42,7 +42,7 @@ export function adaptHits(
         adaptFormattedFields(formattedHit)
       )
 
-      if (config?.meiliSearchParams?.showMatchesPosition) {
+      if (_matchesPosition !== undefined) {
         adaptedHit._matchesPosition = _matchesPosition
       }
 
