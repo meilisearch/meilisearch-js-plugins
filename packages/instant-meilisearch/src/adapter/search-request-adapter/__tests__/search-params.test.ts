@@ -364,6 +364,32 @@ describe('Geo filter adapter', () => {
     expect(searchParams.attributesToHighlight).toContain('*')
     expect(searchParams.attributesToHighlight?.length).toBe(1)
   })
+
+  test('keeps an overridden filter when adding geo filters', () => {
+    const stringSearchParams = adaptSearchParams({
+      ...DEFAULT_CONTEXT,
+      insideBoundingBox: '0,0,0,0',
+      meiliSearchParams: { filter: 'category = "books"' },
+    })
+
+    expect(stringSearchParams.filter).toEqual([
+      '_geoBoundingBox([0, 0], [0, 0])',
+      'category = "books"',
+    ])
+
+    const meiliSearchParams = { filter: ['category = "books"'] }
+    const arraySearchParams = adaptSearchParams({
+      ...DEFAULT_CONTEXT,
+      insideBoundingBox: '0,0,0,0',
+      meiliSearchParams,
+    })
+
+    expect(arraySearchParams.filter).toEqual([
+      '_geoBoundingBox([0, 0], [0, 0])',
+      'category = "books"',
+    ])
+    expect(meiliSearchParams.filter).toEqual(['category = "books"'])
+  })
 })
 
 describe('Pagination adapter', () => {

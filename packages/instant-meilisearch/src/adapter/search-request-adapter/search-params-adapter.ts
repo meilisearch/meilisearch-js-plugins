@@ -224,11 +224,11 @@ export function MeiliParamsCreator(searchContext: SearchContext) {
       })
 
       if (filter !== undefined) {
-        if (Array.isArray(meiliSearchParams.filter)) {
-          meiliSearchParams.filter.unshift(filter)
-        } else {
-          meiliSearchParams.filter = [filter]
-        }
+        const currentFilter = meiliSearchParams.filter ?? []
+        meiliSearchParams.filter = [
+          filter,
+          ...(Array.isArray(currentFilter) ? currentFilter : [currentFilter]),
+        ]
       }
     },
     addShowMatchesPosition() {
