@@ -203,6 +203,26 @@ describe('Hit adapter', () => {
     expect(adaptedHits[0]).not.toHaveProperty('_matchesPosition')
   })
 
+  test('_matchesPosition should be created in hit object with meiliSearchParams.indexesOverrides showMatchesPosition=true', () => {
+    const config = {
+      placeholderSearch: true,
+      keepZeroFacets: false,
+      clientAgents: [],
+      finitePagination: true,
+      meiliSearchParams: {
+        indexesOverrides: {
+          'steam-video-games': { showMatchesPosition: true },
+        },
+      },
+    }
+
+    const adaptedHits = adaptHits(searchResponsePositionMatchesTrue, config)
+
+    expect(adaptedHits[0]._matchesPosition).toEqual({
+      name: [{ start: 0, length: 4 }],
+    })
+  })
+
   test('__position should be injected on each hit (page 0)', () => {
     const config = {
       placeholderSearch: true,
