@@ -6,12 +6,12 @@
 
 <h4 align="center">
   <a href="https://github.com/meilisearch/meilisearch">Meilisearch</a> |
-  <a href="https://www.meilisearch.com/docs">Documentation</a> |
-  <a href="https://www.meilisearch.com/pricing?utm_campaign=oss&utm_source=integration&utm_medium=meilisearch-js-plugins">Meilisearch Cloud</a> |
+  <a href="https://www.meilisearch.com/cloud?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=nav">Meilisearch Cloud</a> |
+  <a href="https://www.meilisearch.com/docs?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=nav">Documentation</a> |
   <a href="https://discord.meilisearch.com">Discord</a> |
-  <a href="https://roadmap.meilisearch.com/tabs/1-under-consideration">Roadmap</a> |
-  <a href="https://www.meilisearch.com">Website</a> |
-  <a href="https://www.meilisearch.com/docs/faq">FAQ</a>
+  <a href="https://www.meilisearch.com/roadmap">Roadmap</a> |
+  <a href="https://www.meilisearch.com/?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=nav">Website</a> |
+  <a href="https://www.meilisearch.com/docs/faq?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=nav">FAQ</a>
 </h4>
 
 <p align="center">
@@ -23,18 +23,16 @@
 
 <p align="center">⚡ How to integrate a front-end search bar in your website using Meilisearch</p>
 
-**Meilisearch** is an open-source search engine. [Discover what Meilisearch is!](https://github.com/meilisearch/meilisearch)
+[Meilisearch](https://www.meilisearch.com?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=intro) is a search engine for fast, relevant full-text, semantic, and hybrid search. The easiest way to get started and run it in production is [Meilisearch Cloud](https://cloud.meilisearch.com/register?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=intro): create a project and get your API credentials in minutes, with no servers to deploy, upgrade, or maintain. The engine is open source under the MIT license, so you can also self-host it.
 
 This library is the search client that you should use to make [Meilisearch](https://github.com/meilisearch/meilisearch) work with [InstantSearch](https://github.com/algolia/instantsearch.js). InstantSearch, an open-source project developed by Algolia, is the tool that renders all the components needed to start searching in your front-end application.
 
 Instead of reinventing the wheel, we have opted to reuse the InstantSearch library for our own front-end tooling. We will contribute upstream any improvements that may result from our adoption of InstantSearch.
 
-NB: If you don't have any Meilisearch instance running and containing your data, you should take a look at this [getting started page](https://www.meilisearch.com/docs/learn/getting_started/installation).
-
 ## Table of Contents <!-- omit in toc -->
 
 - [📖 Documentation](#-documentation)
-- [⚡ Supercharge your Meilisearch experience](#-supercharge-your-meilisearch-experience)
+- [☁️ Get a Meilisearch instance](#️-get-a-meilisearch-instance)
 - [🔧 Installation](#-installation)
 - [🎬 Usage](#-usage)
   - [Basic](#basic)
@@ -102,11 +100,17 @@ NB: If you don't have any Meilisearch instance running and containing your data,
 
 ## 📖 Documentation
 
-For general information on how to use Meilisearch—such as our API reference, tutorials, guides, and in-depth articles—refer to our [main documentation website](https://www.meilisearch.com/docs/).
+- [Meilisearch documentation](https://www.meilisearch.com/docs/?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=docs) — API reference, guides, and [Cloud quick start](https://www.meilisearch.com/docs/getting_started/first_project?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=docs).
+- [llms.txt](https://www.meilisearch.com/docs/llms.txt) — machine-readable docs index for LLMs and coding agents.
 
-## ⚡ Supercharge your Meilisearch experience
+## ☁️ Get a Meilisearch instance
 
-Say goodbye to server deployment and manual updates with [Meilisearch Cloud](https://www.meilisearch.com/pricing?utm_campaign=oss&utm_source=integration&utm_medium=meilisearch-js-plugins). No credit card required.
+Before configuring `instant-meilisearch`, you need a Meilisearch host URL and a search API key:
+
+- **Meilisearch Cloud (recommended):** No servers to deploy or maintain, plus built-in monitoring and search analytics (search metadata enabled by default). [Start a 14-day trial](https://cloud.meilisearch.com/register?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=get-started), create a project, and copy your project URL and search API key from project settings.
+- **Self-hosted:** Run the open-source engine (MIT) on your own infrastructure. See the [local installation guide](https://www.meilisearch.com/docs/resources/self_hosting/getting_started/install_locally?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch&utm_content=get-started).
+
+Both options expose the same API and work identically with this package.
 
 ## 🔧 Installation
 
