@@ -1,5 +1,15 @@
 # @meilisearch/instant-meilisearch
 
+## 0.31.6
+
+### Patch Changes
+
+- f760e9a: Add support for the `showRankingScoreDetails` search parameter in `meiliSearchParams`
+- 44a7aa5: Request the initial facet distribution only when `keepZeroFacets` is true, in the same `multiSearch` request as the first search on an index, and once for concurrent searches.
+- 86c7c16: Keep the `filter` set in `meiliSearchParams` when adding geo search filters, and stop adding a new geo filter to it on every search.
+- 98eb2a5: Keep `_matchesPosition` in hits when `showMatchesPosition` is set in `indexesOverrides` or with `setMeiliSearchParams`
+- 95d7ac3: Support InstantSearch facet value exclusions while preserving escaped leading dashes as literal values.
+
 ## 0.31.5
 
 ### Patch Changes
