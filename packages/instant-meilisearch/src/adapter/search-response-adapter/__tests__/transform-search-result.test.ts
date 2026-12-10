@@ -185,4 +185,38 @@ describe('transformSearchResult in search-response-adapter', () => {
     expect(response.results).toHaveLength(1)
     expect(response.results[0].userData).toEqual(userData)
   })
+
+  test('should preserve backend hits in rawResult when non-finite pagination trims extra hit', () => {
+    const rawWithExtraHit: MeilisearchMultiSearchResult = {
+      ...baseResponse,
+      hits: [
+        { id: '1', title: 'Mechanical Keyboard' },
+        { id: '2', title: 'Ergonomic Mouse' },
+      ],
+      hitsPerPage: 1,
+      pagination: {
+        hitsPerPage: 1,
+        page: 0,
+        finite: false,
+      },
+    }
+
+    let rawHitsCount = 0
+    const adaptedResult = adaptSearchResult(
+      rawWithExtraHit,
+      {},
+      {
+        ...baseConfig,
+        finitePagination: false,
+        transformSearchResult(adapted, raw) {
+          rawHitsCount = raw.hits.length
+          return adapted
+        },
+      }
+    )
+
+    expect(adaptedResult.hits).toHaveLength(1)
+    expect(rawHitsCount).toBe(2)
+    expect(rawWithExtraHit.hits).toHaveLength(2)
+  })
 })
