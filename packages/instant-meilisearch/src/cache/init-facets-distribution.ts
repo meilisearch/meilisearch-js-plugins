@@ -15,6 +15,8 @@ export function getParametersWithoutFilters(
     placeholderSearch: true,
     // query set to empty to ensure retrieving the default facetdistribution
     query: '',
+    // only the facet distribution is read
+    pagination: { ...searchContext.pagination, hitsPerPage: 0 },
   }
   const meilisearchParams = MeiliParamsCreator(defaultSearchContext)
   meilisearchParams.addFacets()
