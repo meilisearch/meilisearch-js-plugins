@@ -207,19 +207,24 @@ describe('Initial facet distribution requests', () => {
   const genres = { Action: 3, Comedy: 2 }
 
   // Answers the facet-only query (no `q`) with every genre, a search with one.
+  function respond(request: { queries: MeilisearchMultiSearchParams[] }) {
+    const results = request.queries.map((query) => ({
+      ...searchResponse,
+      indexUid: query.indexUid,
+      facetDistribution: { genres: query.q ? { Action: 1 } : genres },
+    }))
+    return { results } as any
+  }
+
   function mockMultiSearch(meiliSearch: Meilisearch) {
     return vi
       .spyOn(meiliSearch, 'multiSearch')
-      .mockImplementation(function (request) {
-        const results = request.queries.map(
-          (query: MeilisearchMultiSearchParams) => ({
-            ...searchResponse,
-            indexUid: query.indexUid,
-            facetDistribution: { genres: query.q ? { Action: 1 } : genres },
-          })
-        )
-        return Promise.resolve({ results } as any)
-      })
+      .mockImplementation((request) => Promise.resolve(respond(request)))
+  }
+
+  // Resolves once every pending promise callback has run
+  function later() {
+    return new Promise((resolve) => setTimeout(resolve))
   }
 
   function queriesPerRequest(multiSearch: ReturnType<typeof mockMultiSearch>) {
@@ -230,16 +235,29 @@ describe('Initial facet distribution requests', () => {
     )
   }
 
-  function search(query: string) {
-    return [{ indexName: 'movies', params: { query, facets: ['genres'] } }]
+  function search(query: string, indexName = 'movies') {
+    return [{ indexName, params: { query, facets: ['genres'] } }]
   }
 
   test.each([
-    { keepZeroFacets: false, requests: [['ariel'], ['alien']] },
-    { keepZeroFacets: true, requests: [['ariel', ''], ['alien']] },
+    {
+      keepZeroFacets: false,
+      indexName: 'movies',
+      requests: [['ariel'], ['alien']],
+    },
+    {
+      keepZeroFacets: true,
+      indexName: 'movies',
+      requests: [['ariel', ''], ['alien']],
+    },
+    {
+      keepZeroFacets: true,
+      indexName: 'constructor',
+      requests: [['ariel', ''], ['alien']],
+    },
   ])(
-    'two searches with keepZeroFacets $keepZeroFacets',
-    async ({ keepZeroFacets, requests }) => {
+    'two searches on $indexName with keepZeroFacets $keepZeroFacets',
+    async ({ keepZeroFacets, indexName, requests }) => {
       const { searchClient, meiliSearchInstance } = instantMeiliSearch(
         'http://localhost:7700',
         '',
@@ -247,8 +265,8 @@ describe('Initial facet distribution requests', () => {
       )
       const multiSearch = mockMultiSearch(meiliSearchInstance)
 
-      await searchClient.search(search('ariel'))
-      await searchClient.search(search('alien'))
+      await searchClient.search(search('ariel', indexName))
+      await searchClient.search(search('alien', indexName))
 
       expect(queriesPerRequest(multiSearch)).toEqual(requests)
     }
@@ -273,29 +291,43 @@ describe('Initial facet distribution requests', () => {
     })
   })
 
-  test('a search requests the initial facet distribution again when the concurrent search that requested it failed', async () => {
-    const { searchClient, meiliSearchInstance } = instantMeiliSearch(
-      'http://localhost:7700',
-      '',
-      { keepZeroFacets: true }
-    )
-    const multiSearch = mockMultiSearch(meiliSearchInstance)
-    multiSearch.mockRejectedValueOnce(new Error('Network error'))
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+  test.each([
+    { failedSearchAnswers: 'first', failedDelay: 0, otherDelay: 1 },
+    { failedSearchAnswers: 'last', failedDelay: 1, otherDelay: 0 },
+  ])(
+    'a search requests the initial facet distribution again when the concurrent search that requested it failed, answering $failedSearchAnswers',
+    async ({ failedDelay, otherDelay }) => {
+      const { searchClient, meiliSearchInstance } = instantMeiliSearch(
+        'http://localhost:7700',
+        '',
+        { keepZeroFacets: true }
+      )
+      const multiSearch = mockMultiSearch(meiliSearchInstance)
+      multiSearch
+        .mockImplementationOnce(async () => {
+          if (failedDelay) await later()
+          throw new Error('Network error')
+        })
+        .mockImplementationOnce(async (request) => {
+          if (otherDelay) await later()
+          return respond(request)
+        })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const [first, second] = await Promise.allSettled([
-      searchClient.search(search('a')),
-      searchClient.search(search('al')),
-    ])
+      const [first, second] = await Promise.allSettled([
+        searchClient.search(search('a')),
+        searchClient.search(search('al')),
+      ])
 
-    expect(first.status).toBe('rejected')
-    expect(queriesPerRequest(multiSearch)).toEqual([['a', ''], ['al'], ['']])
-    expect(
-      second.status === 'fulfilled' && second.value.results[0].facets
-    ).toEqual({
-      genres: { Action: 1, Comedy: 0 },
-    })
-  })
+      expect(first.status).toBe('rejected')
+      expect(queriesPerRequest(multiSearch)).toEqual([['a', ''], ['al'], ['']])
+      expect(
+        second.status === 'fulfilled' && second.value.results[0].facets
+      ).toEqual({
+        genres: { Action: 1, Comedy: 0 },
+      })
+    }
+  )
 
   test('a failed initial facet distribution request is made again with the next search', async () => {
     const { searchClient, meiliSearchInstance } = instantMeiliSearch(
