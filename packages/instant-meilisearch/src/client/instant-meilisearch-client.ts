@@ -11,6 +11,7 @@ import type {
   InstantMeiliSearchObject,
   ApiKeyCallback,
   MeilisearchSearchResponse,
+  MeilisearchMultiSearchParams,
 } from '../types/index.js'
 import {
   getApiKey,
@@ -79,9 +80,11 @@ export function instantMeiliSearch(
   const searchResolver = SearchResolver(meilisearchClient, searchCache)
 
   // The facet distribution of each index without filters, used to fill the
-  // missing facet values when `keepZeroFacets` is true
-  let initialFacetDistribution: Record<string, FacetDistribution> = {}
-  const pendingFacetDistributions: Record<string, Promise<void>> = {}
+  // missing facet values when `keepZeroFacets` is true. Without a prototype,
+  // so that index names such as `constructor` are not taken for entries.
+  let initialFacetDistribution: Record<string, FacetDistribution> =
+    Object.create(null)
+  const pendingFacetDistributions = new Map<string, Promise<void>>()
 
   const instantMeilisearchConfig = getInstantMeilisearchConfig(
     instantMeiliSearchOptions
@@ -142,14 +145,22 @@ export function instantMeiliSearch(
           }
 
           // Request the default facet distribution of each index once, with
-          // the first search on it
-          const facetDistributionRequests = initialFacetDistributionsRequests
-            .filter(removeDuplicate('indexUid'))
-            .filter(
-              ({ indexUid }) =>
-                !(indexUid in initialFacetDistribution) &&
-                !(indexUid in pendingFacetDistributions)
-            )
+          // the first search on it, and keep those concurrent searches requested
+          const facetDistributionRequests: MeilisearchMultiSearchParams[] = []
+          const concurrentFacetDistributions: Array<{
+            request: MeilisearchMultiSearchParams
+            response: Promise<void>
+          }> = []
+          for (const request of initialFacetDistributionsRequests.filter(
+            removeDuplicate('indexUid')
+          )) {
+            const response = pendingFacetDistributions.get(request.indexUid)
+            if (response) {
+              concurrentFacetDistributions.push({ request, response })
+            } else if (!(request.indexUid in initialFacetDistribution)) {
+              facetDistributionRequests.push(request)
+            }
+          }
 
           // Search request to Meilisearch happens here
           const searchResponse = searchResolver.multiSearch(
@@ -167,12 +178,12 @@ export function instantMeiliSearch(
             })
             const settle = () => {
               for (const { indexUid } of facetDistributionRequests) {
-                delete pendingFacetDistributions[indexUid]
+                pendingFacetDistributions.delete(indexUid)
               }
             }
             facetDistributionResponse.then(settle, settle)
             for (const { indexUid } of facetDistributionRequests) {
-              pendingFacetDistributions[indexUid] = facetDistributionResponse
+              pendingFacetDistributions.set(indexUid, facetDistributionResponse)
             }
           }
 
@@ -182,24 +193,18 @@ export function instantMeiliSearch(
           )
 
           if (instantMeilisearchConfig.keepZeroFacets) {
-            // Wait for the default facet distributions, also those a concurrent
-            // search requested, and request again those whose search failed
+            // Wait for the default facet distributions concurrent searches
+            // requested, and request again those whose search failed
             await Promise.all(
-              initialFacetDistributionsRequests
-                .filter(removeDuplicate('indexUid'))
-                .map((request) =>
-                  pendingFacetDistributions[request.indexUid]?.catch(
-                    async () => {
-                      const [result] = (
-                        await meilisearchClient.multiSearch({
-                          queries: [request],
-                        })
-                      ).results
-                      initialFacetDistribution[request.indexUid] =
-                        result.facetDistribution || {}
-                    }
-                  )
-                )
+              concurrentFacetDistributions.map(({ request, response }) =>
+                response.catch(async () => {
+                  const [result] = (
+                    await meilisearchClient.multiSearch({ queries: [request] })
+                  ).results
+                  initialFacetDistribution[request.indexUid] =
+                    result.facetDistribution || {}
+                })
+              )
             )
 
             initialFacetDistribution = fillMissingFacets(
