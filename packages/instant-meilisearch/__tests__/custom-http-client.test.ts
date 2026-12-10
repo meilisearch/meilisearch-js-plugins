@@ -35,7 +35,7 @@ describe('Custom HTTP client tests', () => {
         },
       },
     ])
-    expect(httpClient).toHaveBeenCalledTimes(2)
+    expect(httpClient).toHaveBeenCalledTimes(1)
     expect(response.results[0].hits.length).toEqual(1)
   })
 })

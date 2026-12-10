@@ -28,10 +28,10 @@ import {
 } from '../contexts/index.js'
 import {
   SearchCache,
-  initFacetDistribution,
   getParametersWithoutFilters,
   fillMissingFacets,
 } from '../cache/index.js'
+import { removeDuplicate } from '../utils/index.js'
 import { constructClientAgents } from './agents.js'
 
 /**
@@ -78,7 +78,10 @@ export function instantMeiliSearch(
   // create search resolver with included cache
   const searchResolver = SearchResolver(meilisearchClient, searchCache)
 
+  // The facet distribution of each index without filters, used to fill the
+  // missing facet values when `keepZeroFacets` is true
   let initialFacetDistribution: Record<string, FacetDistribution> = {}
+  const pendingFacetDistributions: Record<string, Promise<void>> = {}
 
   const instantMeilisearchConfig = getInstantMeilisearchConfig(
     instantMeiliSearchOptions
@@ -126,33 +129,71 @@ export function instantMeiliSearch(
             const meilisearchSearchQuery = adaptSearchParams(searchContext)
             meilisearchRequests.push(meilisearchSearchQuery)
 
-            // Create a parameter without any filters to be able to store the default facet distribution
-            const defaultSearchQuery =
-              getParametersWithoutFilters(searchContext)
-            initialFacetDistributionsRequests.push(defaultSearchQuery)
+            if (instantMeilisearchConfig.keepZeroFacets) {
+              // Create a parameter without any filters to be able to store the default facet distribution
+              initialFacetDistributionsRequests.push(
+                getParametersWithoutFilters(searchContext)
+              )
+            }
 
             // Keep information about the pagination parameters of instantsearch as
             // they are needed to adapt the search response of Meilisearch
             instantSearchPagination.push(searchContext.pagination)
           }
 
-          initialFacetDistribution = await initFacetDistribution(
-            searchResolver,
-            initialFacetDistributionsRequests,
-            initialFacetDistribution
-          )
+          // Request the default facet distribution of each index once, with
+          // the first search on it
+          const facetDistributionRequests = initialFacetDistributionsRequests
+            .filter(removeDuplicate('indexUid'))
+            .filter(
+              ({ indexUid }) =>
+                !(indexUid in initialFacetDistribution) &&
+                !(indexUid in pendingFacetDistributions)
+            )
 
           // Search request to Meilisearch happens here
-          const meilisearchResults = await searchResolver.multiSearch(
+          const searchResponse = searchResolver.multiSearch(
             meilisearchRequests,
-            instantSearchPagination // Create issue on pagination
+            instantSearchPagination, // Create issue on pagination
+            facetDistributionRequests
           )
 
-          // Fill the missing facet values if keepZeroFacets is true
-          initialFacetDistribution = fillMissingFacets(
-            initialFacetDistribution,
-            meilisearchResults
+          if (facetDistributionRequests.length > 0) {
+            const facetDistributionResponse = searchResponse.then((results) => {
+              for (const result of results.slice(meilisearchRequests.length)) {
+                initialFacetDistribution[result.indexUid] =
+                  result.facetDistribution || {}
+              }
+            })
+            const settle = () => {
+              for (const { indexUid } of facetDistributionRequests) {
+                delete pendingFacetDistributions[indexUid]
+              }
+            }
+            facetDistributionResponse.then(settle, settle)
+            for (const { indexUid } of facetDistributionRequests) {
+              pendingFacetDistributions[indexUid] = facetDistributionResponse
+            }
+          }
+
+          const meilisearchResults = (await searchResponse).slice(
+            0,
+            meilisearchRequests.length
           )
+
+          if (instantMeilisearchConfig.keepZeroFacets) {
+            // Wait for the default facet distributions, also those a concurrent search requested
+            await Promise.all(
+              initialFacetDistributionsRequests.map(
+                ({ indexUid }) => pendingFacetDistributions[indexUid]
+              )
+            )
+
+            initialFacetDistribution = fillMissingFacets(
+              initialFacetDistribution,
+              meilisearchResults
+            )
+          }
 
           const instantSearchResponse = adaptSearchResults<T>(
             meilisearchResults,
