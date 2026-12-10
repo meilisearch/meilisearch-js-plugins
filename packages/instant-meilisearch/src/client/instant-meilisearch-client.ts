@@ -182,11 +182,24 @@ export function instantMeiliSearch(
           )
 
           if (instantMeilisearchConfig.keepZeroFacets) {
-            // Wait for the default facet distributions, also those a concurrent search requested
+            // Wait for the default facet distributions, also those a concurrent
+            // search requested, and request again those whose search failed
             await Promise.all(
-              initialFacetDistributionsRequests.map(
-                ({ indexUid }) => pendingFacetDistributions[indexUid]
-              )
+              initialFacetDistributionsRequests
+                .filter(removeDuplicate('indexUid'))
+                .map((request) =>
+                  pendingFacetDistributions[request.indexUid]?.catch(
+                    async () => {
+                      const [result] = (
+                        await meilisearchClient.multiSearch({
+                          queries: [request],
+                        })
+                      ).results
+                      initialFacetDistribution[request.indexUid] =
+                        result.facetDistribution || {}
+                    }
+                  )
+                )
             )
 
             initialFacetDistribution = fillMissingFacets(

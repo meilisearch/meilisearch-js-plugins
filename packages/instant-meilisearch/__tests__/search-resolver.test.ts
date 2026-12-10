@@ -273,6 +273,30 @@ describe('Initial facet distribution requests', () => {
     })
   })
 
+  test('a search requests the initial facet distribution again when the concurrent search that requested it failed', async () => {
+    const { searchClient, meiliSearchInstance } = instantMeiliSearch(
+      'http://localhost:7700',
+      '',
+      { keepZeroFacets: true }
+    )
+    const multiSearch = mockMultiSearch(meiliSearchInstance)
+    multiSearch.mockRejectedValueOnce(new Error('Network error'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const [first, second] = await Promise.allSettled([
+      searchClient.search(search('a')),
+      searchClient.search(search('al')),
+    ])
+
+    expect(first.status).toBe('rejected')
+    expect(queriesPerRequest(multiSearch)).toEqual([['a', ''], ['al'], ['']])
+    expect(
+      second.status === 'fulfilled' && second.value.results[0].facets
+    ).toEqual({
+      genres: { Action: 1, Comedy: 0 },
+    })
+  })
+
   test('a failed initial facet distribution request is made again with the next search', async () => {
     const { searchClient, meiliSearchInstance } = instantMeiliSearch(
       'http://localhost:7700',
@@ -294,3 +318,22 @@ describe('Initial facet distribution requests', () => {
     ])
   })
 })
+
+test.each([{ finitePagination: false }, { finitePagination: true }])(
+  'the initial facet distribution request asks for no hits with finitePagination $finitePagination',
+  async ({ finitePagination }) => {
+    const { searchClient, meiliSearchInstance } = instantMeiliSearch(
+      'http://localhost:7700',
+      '',
+      { keepZeroFacets: true, finitePagination }
+    )
+    const multiSearch = getMeiliSearchMultiSearchSpy(meiliSearchInstance)
+
+    await searchClient.search([
+      { indexName: 'movies', params: { query: 'ariel', hitsPerPage: 20 } },
+    ])
+
+    const [, facetQuery] = multiSearch.mock.calls[0][0].queries
+    expect(facetQuery.limit ?? facetQuery.hitsPerPage).toBe(0)
+  }
+)
