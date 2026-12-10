@@ -61,7 +61,8 @@ export function validateInstantMeiliSearchParams(
   apiKey: string | (() => string),
   instantMeiliSearchOptions: InstantMeiliSearchOptions
 ) {
-  const { requestInit, httpClient } = instantMeiliSearchOptions
+  const { requestInit, httpClient, transformSearchResult } =
+    instantMeiliSearchOptions
   // Validate host url
   if (typeof hostUrl !== 'string') {
     throw new TypeError(
@@ -84,5 +85,13 @@ export function validateInstantMeiliSearchParams(
   // Validate custom HTTP client
   if (httpClient && typeof httpClient !== 'function') {
     throw new TypeError('Provided custom httpClient should be a function')
+  }
+
+  // Validate transformSearchResult callback
+  if (
+    transformSearchResult !== undefined &&
+    typeof transformSearchResult !== 'function'
+  ) {
+    throw new TypeError('Provided transformSearchResult should be a function')
   }
 }
