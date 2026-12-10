@@ -180,7 +180,8 @@ export type InstantMeiliSearchObject = {
 export type MultiSearchResolver = {
   multiSearch: (
     searchQueries: MeilisearchMultiSearchParams[],
-    instantSearchPagination: PaginationState[]
+    instantSearchPagination: PaginationState[],
+    uncachedQueries?: MeilisearchMultiSearchParams[]
   ) => Promise<MeilisearchMultiSearchResult[]>
 }
 
