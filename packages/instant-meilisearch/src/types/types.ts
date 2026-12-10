@@ -88,6 +88,7 @@ type BaseInstantMeiliSearchOptions = {
   clientAgents?: string[]
   finitePagination?: boolean
   meiliSearchParams?: OverridableMeiliSearchSearchParameters
+  transformSearchResult?: TransformSearchResult
 }
 
 export type InstantMeiliSearchOptions = Pick<
@@ -148,6 +149,11 @@ export type MeilisearchSearchResponse<T = Record<string, any>> = Omit<
     metadata: MeilisearchSearchMetadata
   }
 }
+
+export type TransformSearchResult<T = Record<string, any>> = (
+  adaptedResult: MeilisearchSearchResponse<T>,
+  rawResult: MeilisearchMultiSearchResult<T>
+) => MeilisearchSearchResponse<T>
 
 export type SearchContext = InstantMeiliSearchOptions &
   InstantSearchParams & {

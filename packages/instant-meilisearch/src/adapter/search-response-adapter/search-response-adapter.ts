@@ -97,5 +97,12 @@ export function adaptSearchResult<T>(
     adaptedSearchResult._meilisearch = { metadata }
   }
 
+  if (config.transformSearchResult) {
+    return config.transformSearchResult(
+      adaptedSearchResult as MeilisearchSearchResponse,
+      meiliSearchResult
+    ) as MeilisearchSearchResponse<T>
+  }
+
   return adaptedSearchResult
 }
