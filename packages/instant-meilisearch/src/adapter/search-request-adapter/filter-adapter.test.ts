@@ -7,6 +7,7 @@ describe('facet filter exclusions', () => {
     ['genre:-Comedy', '"genre"!="Comedy"'],
     ['temperature:--5', '"temperature"!="-5"'],
     ['temperature:\\-5', '"temperature"="-5"'],
+    ['temperature:-\\-5', '"temperature"!="-5"'],
     ['genre:Comedy', '"genre"="Comedy"'],
     ['title:-a:b', '"title"!="a:b"'],
     ['title:-a"b', '"title"!="a\\"b"'],

@@ -23,18 +23,23 @@ function getValueWithEscapedBackslashesAndQuotes(value: string): string {
  * @returns {string}
  */
 function transformFacetFilter(filter: string): string {
-  // InstantSearch escapes a leading "-" in a facet value as "\-" so it is not
-  // read as an exclusion. Undo it here, otherwise the backslash is escaped
-  // again below and the value never matches.
-  const isExclusion = /^[^:]*:-/.test(filter)
-  const unescapedFilter = filter.replace(/^([^:]*:)\\-/, '$1-')
-  const escapedFilter = getValueWithEscapedBackslashesAndQuotes(unescapedFilter)
-  const colonIndex = escapedFilter.indexOf(':')
-  const attribute = escapedFilter.slice(0, colonIndex)
-  const value = escapedFilter.slice(colonIndex + 1)
-  return `"${attribute}"${isExclusion ? '!=' : '='}"${
-    isExclusion ? value.slice(1) : value
-  }"`
+  const colonIndex = filter.indexOf(':')
+  const rawAttribute = filter.slice(0, colonIndex)
+  let value = filter.slice(colonIndex + 1)
+
+  // A leading "-" excludes the facet value. InstantSearch escapes a literal
+  // leading "-" as "\-", including after that exclusion marker ("-\-").
+  const isExclusion = value.startsWith('-')
+  if (isExclusion) {
+    value = value.slice(1)
+  }
+  if (value.startsWith('\\-')) {
+    value = value.slice(1)
+  }
+
+  const attribute = getValueWithEscapedBackslashesAndQuotes(rawAttribute)
+  const escapedValue = getValueWithEscapedBackslashesAndQuotes(value)
+  return `"${attribute}"${isExclusion ? '!=' : '='}"${escapedValue}"`
 }
 
 /**
