@@ -329,6 +329,38 @@ describe('Initial facet distribution requests', () => {
     }
   )
 
+  test('concurrent searches share one request again of a failed initial facet distribution', async () => {
+    const { searchClient, meiliSearchInstance } = instantMeiliSearch(
+      'http://localhost:7700',
+      '',
+      { keepZeroFacets: true }
+    )
+    const multiSearch = mockMultiSearch(meiliSearchInstance)
+    multiSearch.mockImplementationOnce(async () => {
+      await later()
+      throw new Error('Network error')
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const [, second, third] = await Promise.allSettled([
+      searchClient.search(search('a')),
+      searchClient.search(search('al')),
+      searchClient.search(search('ali')),
+    ])
+
+    expect(queriesPerRequest(multiSearch)).toEqual([
+      ['a', ''],
+      ['al'],
+      ['ali'],
+      [''],
+    ])
+    for (const response of [second, third]) {
+      expect(
+        response.status === 'fulfilled' && response.value.results[0].facets
+      ).toEqual({ genres: { Action: 1, Comedy: 0 } })
+    }
+  })
+
   test('a failed initial facet distribution request is made again with the next search', async () => {
     const { searchClient, meiliSearchInstance } = instantMeiliSearch(
       'http://localhost:7700',

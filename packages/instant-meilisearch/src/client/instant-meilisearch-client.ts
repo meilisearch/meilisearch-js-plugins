@@ -86,6 +86,23 @@ export function instantMeiliSearch(
     Object.create(null)
   const pendingFacetDistributions = new Map<string, Promise<void>>()
 
+  // Shares a request for the facet distributions of these indexes until it settles
+  function shareFacetDistributions(
+    indexUids: string[],
+    response: Promise<void>
+  ): Promise<void> {
+    const settle = () => {
+      for (const indexUid of indexUids) {
+        pendingFacetDistributions.delete(indexUid)
+      }
+    }
+    response.then(settle, settle)
+    for (const indexUid of indexUids) {
+      pendingFacetDistributions.set(indexUid, response)
+    }
+    return response
+  }
+
   const instantMeilisearchConfig = getInstantMeilisearchConfig(
     instantMeiliSearchOptions
   )
@@ -170,21 +187,17 @@ export function instantMeiliSearch(
           )
 
           if (facetDistributionRequests.length > 0) {
-            const facetDistributionResponse = searchResponse.then((results) => {
-              for (const result of results.slice(meilisearchRequests.length)) {
-                initialFacetDistribution[result.indexUid] =
-                  result.facetDistribution || {}
-              }
-            })
-            const settle = () => {
-              for (const { indexUid } of facetDistributionRequests) {
-                pendingFacetDistributions.delete(indexUid)
-              }
-            }
-            facetDistributionResponse.then(settle, settle)
-            for (const { indexUid } of facetDistributionRequests) {
-              pendingFacetDistributions.set(indexUid, facetDistributionResponse)
-            }
+            void shareFacetDistributions(
+              facetDistributionRequests.map(({ indexUid }) => indexUid),
+              searchResponse.then((results) => {
+                for (const result of results.slice(
+                  meilisearchRequests.length
+                )) {
+                  initialFacetDistribution[result.indexUid] =
+                    result.facetDistribution || {}
+                }
+              })
+            )
           }
 
           const meilisearchResults = (await searchResponse).slice(
@@ -194,15 +207,23 @@ export function instantMeiliSearch(
 
           if (instantMeilisearchConfig.keepZeroFacets) {
             // Wait for the default facet distributions concurrent searches
-            // requested, and request again those whose search failed
+            // requested, and request again those whose search failed, once
             await Promise.all(
               concurrentFacetDistributions.map(({ request, response }) =>
-                response.catch(async () => {
-                  const [result] = (
-                    await meilisearchClient.multiSearch({ queries: [request] })
-                  ).results
-                  initialFacetDistribution[request.indexUid] =
-                    result.facetDistribution || {}
+                response.catch(() => {
+                  if (request.indexUid in initialFacetDistribution) return
+                  return (
+                    pendingFacetDistributions.get(request.indexUid) ??
+                    shareFacetDistributions(
+                      [request.indexUid],
+                      meilisearchClient
+                        .multiSearch({ queries: [request] })
+                        .then(({ results: [result] }) => {
+                          initialFacetDistribution[request.indexUid] =
+                            result.facetDistribution || {}
+                        })
+                    )
+                  )
                 })
               )
             )
