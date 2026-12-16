@@ -514,4 +514,40 @@ describe('Pagination adapter', () => {
     expect(searchParams.limit).toBeGreaterThan(0)
     expect(searchParams.offset).toBeGreaterThan(0)
   })
+
+  test.each([
+    { insideBoundingBox: '50.7,3.3,50.5,2.9' },
+    { aroundLatLng: '50.8,4.4', aroundRadius: 1000 },
+    {
+      insidePolygon: [
+        [50.7, 3.3],
+        [50.5, 2.9],
+        [50.6, 3.1],
+      ],
+    },
+  ])(
+    'adapting a pagination with no placeholderSearch and the geo filter %o',
+    (geoFilter) => {
+      const context = {
+        ...DEFAULT_CONTEXT,
+        query: '',
+        placeholderSearch: false,
+        ...geoFilter,
+      }
+
+      const scroll = adaptSearchParams({
+        ...context,
+        pagination: { page: 4, hitsPerPage: 6, finite: false },
+      })
+      expect(scroll.limit).toBe(7)
+      expect(scroll.offset).toBe(24)
+
+      const finite = adaptSearchParams({
+        ...context,
+        pagination: { page: 4, hitsPerPage: 6, finite: true },
+      })
+      expect(finite.hitsPerPage).toBe(6)
+      expect(finite.page).toBe(5)
+    }
+  )
 })
