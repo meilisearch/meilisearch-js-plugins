@@ -82,11 +82,23 @@ export function MeiliParamsCreator(searchContext: SearchContext) {
     pagination,
     sort,
     restrictSearchableAttributes,
+    insidePolygon,
+    insideBoundingBox,
+    aroundLatLng,
+    aroundRadius,
+    minimumAroundRadius,
     meiliSearchParams: overrideParams,
   } = searchContext
   const meiliSearchParams: MeilisearchMultiSearchParams = { indexUid }
 
   const meilisearchFilters = adaptFilters(filters, numericFilters, facetFilters)
+  const geoFilter = adaptGeoSearch({
+    insidePolygon,
+    insideBoundingBox,
+    aroundLatLng,
+    aroundRadius,
+    minimumAroundRadius,
+  })
 
   return {
     getParams(): MeilisearchMultiSearchParams {
@@ -176,7 +188,7 @@ export function MeiliParamsCreator(searchContext: SearchContext) {
     },
     addPagination() {
       const paginationRequired = isPaginationRequired(
-        meilisearchFilters,
+        geoFilter ?? meilisearchFilters,
         query,
         placeholderSearch
       )
@@ -207,26 +219,10 @@ export function MeiliParamsCreator(searchContext: SearchContext) {
       }
     },
     addGeoSearchFilter() {
-      const {
-        insidePolygon,
-        insideBoundingBox,
-        aroundLatLng,
-        aroundRadius,
-        minimumAroundRadius,
-      } = searchContext
-
-      const filter = adaptGeoSearch({
-        insidePolygon,
-        insideBoundingBox,
-        aroundLatLng,
-        aroundRadius,
-        minimumAroundRadius,
-      })
-
-      if (filter !== undefined) {
+      if (geoFilter !== undefined) {
         const currentFilter = meiliSearchParams.filter ?? []
         meiliSearchParams.filter = [
-          filter,
+          geoFilter,
           ...(Array.isArray(currentFilter) ? currentFilter : [currentFilter]),
         ]
       }
