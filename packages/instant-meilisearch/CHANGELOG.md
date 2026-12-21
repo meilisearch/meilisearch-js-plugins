@@ -1,5 +1,11 @@
 # @meilisearch/instant-meilisearch
 
+## 0.31.7
+
+### Patch Changes
+
+- 57f843f: Return the results of a geo search with no query when `placeholderSearch` is `false`, as with the other filters
+
 ## 0.31.6
 
 ### Patch Changes
