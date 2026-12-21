@@ -1,5 +1,12 @@
 # @meilisearch/standalone-playground
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [57f843f]
+  - @meilisearch/instant-meilisearch@0.31.7
+
 ## 0.0.3
 
 ### Patch Changes
