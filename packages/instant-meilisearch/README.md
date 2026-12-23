@@ -1426,12 +1426,18 @@ With React InstantSearch:
 
 ```jsx
 <InstantSearch indexName="clothes:price:asc" searchClient={searchClient}>
+  <SearchBox />
+  <Hits />
+</InstantSearch>
 ```
 
 With Vue InstantSearch:
 
 ```html
 <ais-instant-search index-name="clothes:price:asc" :search-client="searchClient">
+  <ais-search-box />
+  <ais-hits />
+</ais-instant-search>
 ```
 
 ### ❌ RelevantSort
