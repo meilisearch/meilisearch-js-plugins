@@ -105,6 +105,11 @@ export function fetchMeilisearchResults<TRecord = Record<string, any>>({
     )
 }
 
+/** Escape the characters that have a special meaning in a regular expression. */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 /**
  * Calculate the highlight metadata for a given highlight value.
  *
@@ -120,8 +125,15 @@ function calculateHighlightMetadata(
   postTag: string,
   highlightValue: string
 ): HighlightMetadata {
+  // The tags are plain text, not patterns: `**` or `[b]` are valid tags
+  const escapedPreTag = escapeRegExp(preTag)
+  const escapedPostTag = escapeRegExp(postTag)
+
   // Extract all highlighted segments
-  const highlightRegex = new RegExp(`${preTag}(.*?)${postTag}`, 'g')
+  const highlightRegex = new RegExp(
+    `${escapedPreTag}(.*?)${escapedPostTag}`,
+    'g'
+  )
   const matches: string[] = []
   let match
   while ((match = highlightRegex.exec(highlightValue)) !== null) {
@@ -130,7 +142,7 @@ function calculateHighlightMetadata(
 
   // Remove highlight tags to get the highlighted text without the tags
   const cleanValue = highlightValue.replace(
-    new RegExp(`${preTag}|${postTag}`, 'g'),
+    new RegExp(`${escapedPreTag}|${escapedPostTag}`, 'g'),
     ''
   )
 
