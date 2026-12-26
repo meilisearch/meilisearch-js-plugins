@@ -746,6 +746,14 @@ instantsearch.widgets.configure({
 })
 ```
 
+The Meilisearch-specific [`rankingScoreThreshold`](https://www.meilisearch.com/docs/reference/api/search?utm_campaign=oss&utm_source=github&utm_medium=instant-meilisearch#ranking-score-threshold) parameter can also be provided through `configure`. If it is also set in [`meiliSearchParams`](#meilisearch-search-parameters), the `meiliSearchParams` value takes precedence.
+
+```js
+instantsearch.widgets.configure({
+  rankingScoreThreshold: 0.2,
+})
+```
+
 ### ❌ ConfigureRelatedItems
 
 [ConfigureRelatedItems references](https://www.algolia.com/doc/api-reference/widgets/configure-related-items/js/).
