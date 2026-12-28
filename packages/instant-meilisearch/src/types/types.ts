@@ -154,6 +154,7 @@ export type SearchContext = InstantMeiliSearchOptions &
     pagination: PaginationState
     indexUid: string
     sort?: string | string[]
+    rankingScoreThreshold?: number
   }
 
 export type InstantSearchGeoParams = {

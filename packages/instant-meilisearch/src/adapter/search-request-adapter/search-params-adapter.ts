@@ -87,6 +87,7 @@ export function MeiliParamsCreator(searchContext: SearchContext) {
     aroundLatLng,
     aroundRadius,
     minimumAroundRadius,
+    rankingScoreThreshold,
     meiliSearchParams: overrideParams,
   } = searchContext
   const meiliSearchParams: MeilisearchMultiSearchParams = { indexUid }
@@ -298,7 +299,8 @@ export function MeiliParamsCreator(searchContext: SearchContext) {
     addRankingScoreThreshold() {
       const value =
         overrideParams?.indexesOverrides?.[indexUid]?.rankingScoreThreshold ??
-        overrideParams?.rankingScoreThreshold
+        overrideParams?.rankingScoreThreshold ??
+        rankingScoreThreshold
       if (value !== undefined) {
         meiliSearchParams.rankingScoreThreshold = value
       }

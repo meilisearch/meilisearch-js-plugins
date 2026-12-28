@@ -211,6 +211,42 @@ describe('Parameters adapter', () => {
     expect(searchParams.rankingScoreThreshold).toBe(indexRankingScoreThreshold)
   })
 
+  test('ranking score threshold can be set via InstantSearch search parameters', () => {
+    const rankingScoreThreshold = 0.01
+
+    const searchParams = adaptSearchParams({
+      ...DEFAULT_CONTEXT,
+      rankingScoreThreshold,
+    })
+
+    expect(searchParams.rankingScoreThreshold).toBe(rankingScoreThreshold)
+  })
+
+  test('ranking score threshold from meiliSearchParams takes precedence over InstantSearch search parameters', () => {
+    const rankingScoreThreshold = 0.01
+    const overrideRankingScoreThreshold = 0.5
+
+    const searchParams = adaptSearchParams({
+      ...DEFAULT_CONTEXT,
+      rankingScoreThreshold,
+      meiliSearchParams: {
+        rankingScoreThreshold: overrideRankingScoreThreshold,
+      },
+    })
+
+    expect(searchParams.rankingScoreThreshold).toBe(
+      overrideRankingScoreThreshold
+    )
+  })
+
+  test('ranking score threshold is not sent when it is not set', () => {
+    const searchParams = adaptSearchParams({
+      ...DEFAULT_CONTEXT,
+    })
+
+    expect(searchParams).not.toHaveProperty('rankingScoreThreshold')
+  })
+
   test('show ranking score details can be set via search parameters', () => {
     const searchParams = adaptSearchParams({
       ...DEFAULT_CONTEXT,
