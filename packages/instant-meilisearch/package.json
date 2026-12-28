@@ -43,6 +43,9 @@
     "src",
     "templates"
   ],
+  "dependencies": {
+    "@algolia/client-search": "^4.24.0"
+  },
   "peerDependencies": {
     "meilisearch": "catalog:"
   }
