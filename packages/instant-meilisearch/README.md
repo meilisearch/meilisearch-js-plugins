@@ -47,6 +47,7 @@ Instead of reinventing the wheel, we have opted to reuse the InstantSearch libra
   - [Meilisearch Analytics](#meilisearch-analytics)
   - [Meilisearch search parameters](#meilisearch-search-parameters)
   - [Modify Meilisearch search parameters](#modify-meilisearch-search-parameters)
+  - [Clear the search cache](#clear-the-search-cache)
 - [🪡 Example with InstantSearch](#-example-with-instantsearch)
 - [More Documentation](#more-documentation)
 - [🤖 Compatibility with Meilisearch and InstantSearch](#-compatibility-with-meilisearch-and-instantsearch)
@@ -461,6 +462,30 @@ setMeiliSearchParams({
   highlightPostTag: '</mark>',
   attributesToSearchOn: ['overview', 'title'],
 })
+```
+
+### Clear the search cache
+
+`searchClient` keeps the response of each search request in memory, and reuses it when the same request is made again. Call `clearCache` to remove these responses, for example after your documents changed.
+
+```js
+const { searchClient } = instantMeiliSearch(/*...*/)
+
+searchClient.clearCache()
+```
+
+`clearCache` does not trigger a new search. With InstantSearch, [`refresh`](https://www.algolia.com/doc/api-reference/widgets/instantsearch/js/#param-refresh) clears the cache and searches again.
+
+```js
+const search = instantsearch({
+  indexName: 'movies',
+  searchClient,
+})
+
+search.start()
+
+// Later, after your documents changed
+search.refresh()
 ```
 
 ## 🪡 Example with InstantSearch
@@ -883,10 +908,10 @@ The `snippet` function returns an attribute from a hit into its snippet form, wh
 
 Note that the attribute has to be added to `attributesToSnippet` in [configuration](#-configure). Highlight is applied on snippeted fields.
 
-Snippeting is called `cropping` in Meilisearch, [more about it here](https://www.meilisearch.com/docs/reference/api/search#attributes-to-retrieve). It is possible to change the size of the snippeting by adding its character size in the attributesToSnippet parameter. <br>
+Snippeting is called `cropping` in Meilisearch, [more about it here](https://www.meilisearch.com/docs/reference/api/search/search-with-post#body-crop-length). It is possible to change the size of the snippeting by adding a number of words in the `attributesToSnippet` parameter. <br>
 For example: `"description:40"`.
 
-The `40` value represents the number of characters (rounded down to always have full words) and not the number of words. Thus, the snippet string size is always equal to or lower than `40` characters.
+The `40` value represents the number of words, not the number of characters. Thus, the snippet contains at most `40` words.
 
 ```js
 instantsearch.widgets.configure({
@@ -1372,11 +1397,11 @@ See [relevancy guide](https://www.meilisearch.com/docs/learn/core_concepts/relev
       { value: 'clothes', label: 'Relevant' }, // default index
       {
         value: 'clothes:price:desc', // Sort on descending price
-        label: 'Ascending price using query time sort',
+        label: 'Descending price using query time sort',
       },
       {
         value: 'clothes:price:asc', // Sort on ascending price
-        label: 'Descending price using query time sort',
+        label: 'Ascending price using query time sort',
       },
       {
         value: 'clothes-sorted', // different index with different ranking rules.
@@ -1384,6 +1409,35 @@ See [relevancy guide](https://www.meilisearch.com/docs/learn/core_concepts/relev
       },
     ],
   }),
+```
+
+#### Sort without the widget
+
+To always apply the same sort, use a [sort formula](#sort-formula) as `indexName`. The `SortBy` widget is not needed, but the attribute must still be in the `sortableAttributes` setting.
+
+```js
+const search = instantsearch({
+  indexName: 'clothes:price:asc',
+  searchClient,
+})
+```
+
+With React InstantSearch:
+
+```jsx
+<InstantSearch indexName="clothes:price:asc" searchClient={searchClient}>
+  <SearchBox />
+  <Hits />
+</InstantSearch>
+```
+
+With Vue InstantSearch:
+
+```html
+<ais-instant-search index-name="clothes:price:asc" :search-client="searchClient">
+  <ais-search-box />
+  <ais-hits />
+</ais-instant-search>
 ```
 
 ### ❌ RelevantSort
