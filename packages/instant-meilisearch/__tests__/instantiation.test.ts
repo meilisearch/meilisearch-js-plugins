@@ -95,4 +95,29 @@ describe('InstantMeiliSearch instantiation', () => {
       })
     }).toThrow('Provided custom httpClient should be a function')
   })
+
+  test('instantiation with transformSearchResult callback with correct type', () => {
+    const searchClient = instantMeiliSearch('http://localhost:7700', '', {
+      transformSearchResult: (adaptedResult) => adaptedResult,
+    })
+
+    expect(searchClient).toBeTruthy()
+  })
+
+  test('instantiation with transformSearchResult set to undefined', () => {
+    const searchClient = instantMeiliSearch('http://localhost:7700', '', {
+      transformSearchResult: undefined,
+    })
+
+    expect(searchClient).toBeTruthy()
+  })
+
+  test('instantiation with transformSearchResult set to a non-function throws error', () => {
+    expect(() => {
+      instantMeiliSearch('http://localhost:7700', '', {
+        // @ts-expect-error
+        transformSearchResult: 'wrong type',
+      })
+    }).toThrow('Provided transformSearchResult should be a function')
+  })
 })

@@ -158,6 +158,7 @@ where `searchClient` is to be passed to instantsearch.js or its many framework a
 - [`requestInit`](#request-config): Use custom request configurations.
 - [`httpClient`](#custom-http-client): Use a custom HTTP client.
 - [`meiliSearchParams`](#meilisearch-search-parameters): Override a selection of Meilisearch search parameters (default `undefined`).
+- [`transformSearchResult`](#transform-search-result): Transform each adapted search result before returning it to InstantSearch (default `undefined`).
 
 The options are added as the third parameter of the `instantMeilisearch` function.
 
@@ -261,6 +262,25 @@ You can use your own HTTP client, for example, with [`axios`](https://github.com
     return response.data
   }
 }
+```
+
+### Transform Search Result
+
+Provide a `transformSearchResult` callback to modify each adapted search result or forward custom fields returned by a proxy or backend wrapping Meilisearch (default `undefined`).
+
+```ts
+const { searchClient } = instantMeiliSearch(
+  'https://ms-adf78ae33284-106.lon.meilisearch.io',
+  'a63da4928426f12639e19d62886f621130f3fa9ff3c7534c5d179f0f51c4f303',
+  {
+    transformSearchResult(adaptedResult, rawResult) {
+      if ('userData' in rawResult) {
+        return { ...adaptedResult, userData: rawResult.userData }
+      }
+      return adaptedResult
+    },
+  }
+)
 ```
 
 ### Meilisearch Analytics
