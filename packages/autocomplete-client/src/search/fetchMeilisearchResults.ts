@@ -141,10 +141,11 @@ function calculateHighlightMetadata(
   }
 
   // Remove highlight tags to get the highlighted text without the tags
-  const cleanValue = highlightValue.replace(
-    new RegExp(`${escapedPreTag}|${escapedPostTag}`, 'g'),
-    ''
-  )
+  // The longer tag goes first, because one tag can be the start of the other: `[` and `[/]`
+  const tagsPattern = [escapedPreTag, escapedPostTag]
+    .sort((a, b) => b.length - a.length)
+    .join('|')
+  const cleanValue = highlightValue.replace(new RegExp(tagsPattern, 'g'), '')
 
   // Determine if the entire attribute is highlighted
   // fullyHighlighted = true if cleanValue and the concatenation of all matched segments are identical
